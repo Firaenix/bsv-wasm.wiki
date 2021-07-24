@@ -106,3 +106,42 @@ let encrypted = ECIES::encrypt(message, &alice_private_key, &bob_pub_key, true).
 
 let plaintext = ECIES::decrypt(&encrypted, &bob_priv_key, &alice_private_key.get_public_key().unwrap()).unwrap();
 ```
+
+
+# Encoding/Decoding a ECIESCiphertext from a Buffer
+
+JS:
+```js
+let message = Buffer.from("Hello, Bitcoin.");
+
+// Recipient
+let bob = PrivateKey.fromRandom();
+let bob_pub = bob.getPublicKey();
+
+// Alice does:
+let message_for_bob = ECIES.encryptWithEphemeralKey(message, bob_pub);
+let message_bytes = message_for_bob.toBytes();
+
+// Bob does:
+let received_message = ECIESCiphertext.fromBytes(message_bytes, true);
+let decrypted = bob.decryptMessage(received_message, message_for_bob.extractPublicKey());
+```
+
+Rust:
+```rust
+// Recipient with Anonymous sender
+let bob_priv_key = PrivateKey::from_random();
+let bob_pub_key = bob_priv_key.get_public_key().unwrap();
+let message = b"Hello, Bitcoin.";
+
+let encrypted = ECIES::encrypt_with_ephemeral_private_key(message, &bob_pub_key).unwrap();
+
+let encrypted_bytes = encrypted.to_bytes();
+
+// === Send encrypted bytes to the Recipient === 
+
+// Bob does: (set has_pub_key to true if you know that the buffer has the pubkey in it.)
+let received_msg = ECIESCiphertext::from_bytes(&encrypted_bytes, true).unwrap();
+
+let plaintext = ECIES::decrypt(&received_msg, &bob_priv_key, &encrypted.extract_public_key().unwrap()).unwrap();
+```
